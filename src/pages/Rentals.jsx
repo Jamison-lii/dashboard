@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Calendar, MapPin, Phone, Mail, Package, Check, X, ChevronDown, ChevronUp } from 'lucide-react';
+import { Calendar, MapPin, Phone, Mail, Package, Check, X, ChevronDown, ChevronUp, ShieldCheck, ShieldAlert, MessageCircle } from 'lucide-react';
 import api from '../api/axios';
 
 const statusColors = {
@@ -7,6 +7,12 @@ const statusColors = {
     ACCEPTED: 'bg-green-100 text-green-700',
     REJECTED: 'bg-red-100 text-red-700',
     CANCELLED: 'bg-gray-100 text-gray-700',
+};
+
+const whatsappLink = (phone, message) => {
+    let digits = phone.replace(/\D/g, '').replace(/^00/, '');
+    if (/^6\d{8}$/.test(digits)) digits = `237${digits}`;
+    return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
 };
 
 export default function Rentals() {
@@ -47,6 +53,27 @@ export default function Rentals() {
             }
         } catch (err) {
             alert(err.response?.data?.message || 'Failed to update rental.');
+        } finally {
+            setActionLoading(null);
+        }
+    };
+
+    // Verifies the renter, so all their requests move on to the owners.
+    const handleVerify = async (rental) => {
+        const name = `${rental.user?.first_name} ${rental.user?.last_name}`;
+        if (!window.confirm(`Mark ${name} as verified? They will be able to message owners directly from now on.`)) return;
+        setActionLoading(rental.id);
+        try {
+            await api.put(`/admin/users/${rental.user.id}/verified`, { is_verified: true });
+            setRentals((prev) =>
+                prev.map((r) =>
+                    r.user?.id === rental.user.id
+                        ? { ...r, needs_verification: false, user: { ...r.user, is_verified: true } }
+                        : r
+                )
+            );
+        } catch (err) {
+            alert(err.response?.data?.message || 'Failed to verify this renter.');
         } finally {
             setActionLoading(null);
         }
@@ -122,6 +149,11 @@ export default function Rentals() {
                                             <span className={`text-xs font-medium px-2 py-1 rounded-full ${statusColors[rental.status]}`}>
                                                 {rental.status}
                                             </span>
+                                            {rental.needs_verification && (
+                                                <span className="text-xs font-medium px-2 py-1 rounded-full bg-orange-100 text-orange-700 flex items-center gap-1">
+                                                    <ShieldAlert size={12} /> Needs verification
+                                                </span>
+                                            )}
                                         </div>
                                         <p className="text-sm text-slate-500 mt-1">
                                             {rental.user?.first_name} {rental.user?.last_name} • {rental.rental_items?.length} item(s) • {rental.total_price} CFA
@@ -177,6 +209,38 @@ export default function Rentals() {
                                                 <span className="text-base font-bold text-slate-900">{rental.total_price} CFA</span>
                                             </div>
                                         </div>
+
+                                        {/* Verification: the renter messages RentIt first for these items */}
+                                        {rental.needs_verification && (
+                                            <div className="bg-orange-50 rounded-lg p-4 mb-4">
+                                                <p className="text-sm text-slate-700 mb-3">
+                                                    This item needs a verified renter. The owner cannot accept until you have
+                                                    checked {rental.user?.first_name}.
+                                                </p>
+                                                <div className="flex flex-col sm:flex-row gap-3">
+                                                    {rental.user?.phone_number && (
+                                                        <a
+                                                            href={whatsappLink(
+                                                                rental.user.phone_number,
+                                                                `Hi ${rental.user.first_name}, this is RentIt about your request for "${rental.listing?.title}". We need to verify you before you can rent it.`
+                                                            )}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="flex-1 flex items-center justify-center gap-2 bg-white border border-gray-200 text-slate-700 py-3 rounded-lg text-sm font-semibold hover:bg-gray-50">
+                                                            <MessageCircle size={16} />
+                                                            Message on WhatsApp
+                                                        </a>
+                                                    )}
+                                                    <button
+                                                        onClick={() => handleVerify(rental)}
+                                                        disabled={actionLoading === rental.id}
+                                                        className="flex-1 flex items-center justify-center gap-2 bg-slate-900 text-white py-3 rounded-lg text-sm font-semibold hover:bg-slate-800 transition-colors disabled:opacity-50">
+                                                        <ShieldCheck size={16} />
+                                                        Mark as verified
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        )}
 
                                         {/* Actions */}
                                         {rental.status === 'REQUESTED' && (

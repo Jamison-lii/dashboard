@@ -121,6 +121,22 @@ export default function Users() {
         }
     };
 
+    const handleToggleVerified = async (u) => {
+        const question = u.is_verified
+            ? `Remove verification from ${u.first_name} ${u.last_name}?`
+            : `Mark ${u.first_name} ${u.last_name} as verified? They will be able to message owners directly.`;
+        if (!window.confirm(question)) return;
+        setActionLoading(u.id);
+        try {
+            await api.put(`/admin/users/${u.id}/verified`, { is_verified: !u.is_verified });
+            setUsers((prev) => prev.map((x) => (x.id === u.id ? { ...x, is_verified: !u.is_verified } : x)));
+        } catch (err) {
+            alert(err.response?.data?.message || 'Failed to update verification.');
+        } finally {
+            setActionLoading(null);
+        }
+    };
+
     const formatDate = (dateStr) => new Date(dateStr).toLocaleDateString('en-US', {
         month: 'short', day: 'numeric', year: 'numeric'
     });
@@ -254,6 +270,15 @@ export default function Users() {
                                                     </button>
                                                 </div>
                                             </div>
+
+                                            {/* Verified by RentIt */}
+                                            <button
+                                                onClick={() => handleToggleVerified(u)}
+                                                disabled={actionLoading === u.id}
+                                                className="flex items-center justify-center gap-2 px-4 py-2 mb-3 w-full rounded-lg text-sm font-semibold bg-white border border-gray-200 text-slate-700 hover:bg-gray-50 transition-colors disabled:opacity-50">
+                                                <ShieldCheck size={16} />
+                                                {u.is_verified ? 'Remove verification' : 'Mark as verified'}
+                                            </button>
 
                                             {/* Suspend / Reactivate */}
                                             <button
