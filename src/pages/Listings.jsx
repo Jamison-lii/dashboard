@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Search, Package, Plus, Edit2, Trash2, ChevronDown, ChevronUp, MapPin, Eye, EyeOff } from 'lucide-react';
+import { Search, Package, Plus, Edit2, Trash2, ChevronDown, ChevronUp, MapPin, Eye, EyeOff, Lock } from 'lucide-react';
 import api from '../api/axios';
 import ListingFormModal from '../components/ListingFormModal';
 import ListingItemFormModal from '../components/ListingItemFormModal';
@@ -52,12 +52,12 @@ export default function Listings() {
         const status = listing.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
         if (
             status === 'INACTIVE' &&
-            !confirm(`Make "${listing.title}" inactive? People will no longer see it or be able to rent it. Rentals already requested are not affected.`)
+            !confirm(`Make "${listing.title}" inactive? People will no longer see it or be able to rent it, and the owner cannot turn it back on. Rentals already requested are not affected.`)
         ) return;
         setSavingId(listing.id);
         try {
-            await api.put(`/admin/listings/${listing.id}`, { status });
-            setListings((prev) => prev.map((l) => (l.id === listing.id ? { ...l, status } : l)));
+            const res = await api.put(`/admin/listings/${listing.id}`, { status });
+            setListings((prev) => prev.map((l) => (l.id === listing.id ? { ...l, ...res.data.data.listing } : l)));
         } catch (err) {
             alert(err.response?.data?.message || 'Failed to change the listing status.');
         } finally {
@@ -144,6 +144,11 @@ export default function Listings() {
                                             <span className={`text-xs font-medium px-2 py-1 rounded-full ${statusColors[listing.status]}`}>
                                                 {listing.status}
                                             </span>
+                                            {listing.disabled_by_admin_at && (
+                                                <span className="flex items-center gap-1 text-xs text-slate-500">
+                                                    <Lock size={12} /> Only admin can turn it on
+                                                </span>
+                                            )}
                                         </div>
                                         <p className="text-sm text-slate-500 mt-1 flex items-center gap-1">
                                             <MapPin size={12} /> {listing.location_city} • {listing.category} • {listing.listing_items?.length ?? 0} item(s)
