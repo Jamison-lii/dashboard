@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Search, Package, Plus, Edit2, Trash2, ChevronDown, ChevronUp, MapPin, X } from 'lucide-react';
+import { Search, Package, Plus, Edit2, Trash2, ChevronDown, ChevronUp, MapPin, Eye, EyeOff } from 'lucide-react';
 import api from '../api/axios';
 import ListingFormModal from '../components/ListingFormModal';
 import ListingItemFormModal from '../components/ListingItemFormModal';
@@ -23,6 +23,7 @@ export default function Listings() {
     const [itemModalOpen, setItemModalOpen] = useState(false);
     const [editingItem, setEditingItem] = useState(null);
     const [itemListingId, setItemListingId] = useState(null);
+    const [savingId, setSavingId] = useState(null);
 
     useEffect(() => {
         const timer = setTimeout(() => setDebouncedSearch(search), 400);
@@ -46,6 +47,23 @@ export default function Listings() {
     useEffect(() => {
         fetchListings();
     }, [debouncedSearch]);
+
+    const handleToggleStatus = async (listing) => {
+        const status = listing.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
+        if (
+            status === 'INACTIVE' &&
+            !confirm(`Make "${listing.title}" inactive? People will no longer see it or be able to rent it. Rentals already requested are not affected.`)
+        ) return;
+        setSavingId(listing.id);
+        try {
+            await api.put(`/admin/listings/${listing.id}`, { status });
+            setListings((prev) => prev.map((l) => (l.id === listing.id ? { ...l, status } : l)));
+        } catch (err) {
+            alert(err.response?.data?.message || 'Failed to change the listing status.');
+        } finally {
+            setSavingId(null);
+        }
+    };
 
     const handleDeleteListing = async (listingId) => {
         if (!confirm('Delete this listing and all its items? This cannot be undone.')) return;
@@ -140,11 +158,18 @@ export default function Listings() {
                                         <p className="text-sm text-slate-600 mb-4">{listing.description}</p>
 
                                         {/* Listing actions */}
-                                        <div className="flex gap-2 mb-5">
+                                        <div className="flex flex-wrap gap-2 mb-5">
                                             <button
                                                 onClick={() => { setEditingListing(listing); setListingModalOpen(true); }}
                                                 className="flex items-center gap-2 bg-blue-50 text-blue-600 px-3 py-2 rounded-lg text-sm font-medium hover:bg-blue-100 transition-colors">
                                                 <Edit2 size={14} /> Edit Listing
+                                            </button>
+                                            <button
+                                                onClick={() => handleToggleStatus(listing)}
+                                                disabled={savingId === listing.id}
+                                                className="flex items-center gap-2 bg-gray-100 text-slate-700 px-3 py-2 rounded-lg text-sm font-medium hover:bg-gray-200 transition-colors disabled:opacity-50">
+                                                {listing.status === 'ACTIVE' ? <EyeOff size={14} /> : <Eye size={14} />}
+                                                {savingId === listing.id ? 'Saving...' : listing.status === 'ACTIVE' ? 'Make Inactive' : 'Make Active'}
                                             </button>
                                             <button
                                                 onClick={() => handleDeleteListing(listing.id)}
