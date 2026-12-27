@@ -15,6 +15,10 @@ const whatsappLink = (phone, message) => {
     return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
 };
 
+// A negotiable request has no price until the owner enters what was agreed.
+const priceOf = (rental) =>
+    rental.negotiable && !(Number(rental.total_price) > 0) ? 'Price to agree' : `${rental.total_price} CFA`;
+
 export default function Rentals() {
     const [rentals, setRentals] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -156,7 +160,7 @@ export default function Rentals() {
                                             )}
                                         </div>
                                         <p className="text-sm text-slate-500 mt-1">
-                                            {rental.user?.first_name} {rental.user?.last_name} • {rental.rental_items?.length} item(s) • {rental.total_price} CFA
+                                            {rental.user?.first_name} {rental.user?.last_name} • {rental.rental_items?.length} item(s) • {priceOf(rental)}
                                         </p>
                                     </div>
                                     {isExpanded ? <ChevronUp size={18} className="text-gray-400 flex-shrink-0 ml-2" /> : <ChevronDown size={18} className="text-gray-400 flex-shrink-0 ml-2" />}
@@ -200,13 +204,13 @@ export default function Rentals() {
                                                         <span className="text-slate-700">
                                                             {item.listing_item?.name ?? 'Item'} × {item.quantity}
                                                         </span>
-                                                        <span className="font-medium text-slate-900">{item.price_applied} CFA</span>
+                                                        <span className="font-medium text-slate-900">{item.listing_item?.price_negotiable ? 'Negotiable' : `${item.price_applied} CFA`}</span>
                                                     </div>
                                                 ))}
                                             </div>
                                             <div className="border-t border-gray-200 mt-3 pt-3 flex items-center justify-between">
                                                 <span className="text-sm font-semibold text-slate-900">Total</span>
-                                                <span className="text-base font-bold text-slate-900">{rental.total_price} CFA</span>
+                                                <span className="text-base font-bold text-slate-900">{priceOf(rental)}</span>
                                             </div>
                                         </div>
 

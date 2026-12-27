@@ -9,6 +9,7 @@ export default function ListingItemFormModal({ item, listingId, onClose, onSaved
         quantity_available: item?.quantity_available ?? '',
         price_per_day: item?.price_per_day ?? '',
         price_per_hour: item?.price_per_hour ?? '',
+        price_negotiable: item?.price_negotiable ?? false,
         minimum_rental_duration: item?.minimum_rental_duration ?? '',
         maximum_rental_duration: item?.maximum_rental_duration ?? '',
         requires_verification: item?.requires_verification ?? false,
@@ -28,8 +29,8 @@ export default function ListingItemFormModal({ item, listingId, onClose, onSaved
         e.preventDefault();
         setError('');
 
-        if (!formData.price_per_day && !formData.price_per_hour) {
-            setError('Please provide at least one price (per day or per hour).');
+        if (!formData.price_negotiable && !formData.price_per_day && !formData.price_per_hour) {
+            setError('Please provide at least one price (per day or per hour), or tick negotiable.');
             return;
         }
 
@@ -43,7 +44,10 @@ export default function ListingItemFormModal({ item, listingId, onClose, onSaved
         try {
             const data = new FormData();
             Object.entries(formData).forEach(([key, value]) => {
-                if (value !== '' && value !== null && value !== undefined) {
+                // An emptied price must reach the server, so a starting price can be removed
+                const emptiedPrice = item && formData.price_negotiable && key.startsWith('price_per_') && value === '';
+                if (emptiedPrice) data.append(key, '');
+                else if (value !== '' && value !== null && value !== undefined) {
                     data.append(key, value);
                 }
             });
@@ -155,7 +159,21 @@ export default function ListingItemFormModal({ item, listingId, onClose, onSaved
                             />
                         </div>
                     </div>
-                    <p className="text-xs text-slate-400 -mt-2">At least one price is required.</p>
+                    <label className="flex items-center gap-3 text-sm text-slate-700 cursor-pointer">
+                        <input
+                            type="checkbox"
+                            name="price_negotiable"
+                            checked={formData.price_negotiable}
+                            onChange={handleChange}
+                            className="w-4 h-4 rounded accent-slate-900"
+                        />
+                        <span>Price is negotiable</span>
+                    </label>
+                    <p className="text-xs text-slate-400 -mt-2">
+                        {formData.price_negotiable
+                            ? 'A price here is only a starting price. You can leave both empty.'
+                            : 'At least one price is required.'}
+                    </p>
 
                     {/* Quantity + Duration */}
                     <div className="grid grid-cols-3 gap-4">

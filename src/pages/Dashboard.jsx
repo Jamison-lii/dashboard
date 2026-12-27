@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Users, Package, Calendar, CreditCard, ShieldCheck, Clock, Wallet, ArrowRight, FileText, Crown } from 'lucide-react';
+import { Users, Package, Calendar, CreditCard, ShieldCheck, Eye, Clock, Wallet, ArrowRight, FileText, Crown } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import api from '../api/axios';
 
@@ -143,7 +143,16 @@ export default function Dashboard() {
                 <h2 className="text-lg font-semibold text-slate-700">Quick Actions</h2>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+                <QuickCard
+                    title="Listings to Check"
+                    value={stats?.listingsToCheck ?? 0}
+                    icon={Eye}
+                    bgColor="bg-blue-50"
+                    textColor="text-blue-700"
+                    borderColor="border-blue-200"
+                    to="/listings?check=1"
+                />
                 <QuickCard
                     title="Pending Verifications"
                     value={stats?.pendingVerifications}
